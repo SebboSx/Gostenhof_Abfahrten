@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0d1117">
+<!-- Als Homescreen-App im Vollbild öffnen (iOS) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Abfahrten">
+<title>Abfahrten Gostenhof</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #0a0e14;
+    --card: #161b22;
+    --card-press: #1c232c;
+    --line: #21262d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #ffcc00;       /* VAG-Gelb */
+    --soon: #ff6b6b;
+    --ok: #58d364;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    /* Safe Areas für Dynamic Island / Home-Indikator */
+    padding:
+      calc(env(safe-area-inset-top) + 14px)
+      calc(env(safe-area-inset-right) + 16px)
+      calc(env(safe-area-inset-bottom) + 14px)
+      calc(env(safe-area-inset-left) + 16px);
+    max-width: 680px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;            /* dynamische Höhe auf Mobil */
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky;
+    top: calc(env(safe-area-inset-top));
+    z-index: 5;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0 10px;
+    margin-bottom: 4px;
+    background: linear-gradient(var(--bg) 70%, transparent);
+    backdrop-filter: saturate(140%) blur(6px);
+  }
+  h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
+  .clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 1rem; white-space: nowrap; }
+  .stopname { color: var(--muted); font-size: .85rem; margin: 0 0 12px; line-height: 1.35; }
+  .status { color: var(--muted); font-size: .78rem; margin-bottom: 12px; min-height: 1em; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li {
+    display: grid;
+    grid-template-columns: 58px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 13px 14px;
+    margin-bottom: 8px;
+  }
+  .line {
+    font-weight: 800;
+    text-align: center;
+    background: var(--accent);
+    color: #000;
+    border-radius: 8px;
+    padding: 7px 0;
+    font-size: 1rem;
+    line-height: 1;
+    min-width: 58px;
+  }
+  .line.ubahn { background:#0a4d9e; color:#fff; }
+  .line.tram  { background:#c0392b; color:#fff; }
+  .line.sbahn { background:#0a8f4d; color:#fff; }
+  .dest { font-size: 1rem; line-height: 1.25; font-weight: 500; }
+  .meta { margin-top: 3px; }
+  .delay { font-size: .76rem; color: var(--muted); }
+  .stoptag { font-size:.73rem; color: var(--muted); margin-right: 8px; }
+  .delay.late { color: var(--soon); }
+  .delay.early, .delay.ontime { color: var(--ok); }
+  .when { text-align: right; font-variant-numeric: tabular-nums; }
+  .min { font-size: 1.35rem; font-weight: 700; line-height: 1; }
+  .min.now { color: var(--soon); }
+  .abs { display:block; font-size:.74rem; color: var(--muted); margin-top: 3px; }
+  .err { color: var(--soon); }
+  footer { margin-top: 22px; font-size:.74rem; color: var(--muted); text-align:center; line-height: 1.7; }
+  button {
+    background: var(--card); color: var(--text); border:1px solid var(--line);
+    border-radius: 9px; padding: 9px 16px; font-size:.82rem; cursor:pointer;
+    min-height: 40px;                /* bequemes Touch-Ziel */
+    transition: background .15s;
+  }
+  button:active { background: var(--card-press); }
+  .skeleton {
+    background: var(--card); border:1px solid var(--line);
+    border-radius: var(--radius); height: 64px; margin-bottom: 8px;
+    opacity: .5; animation: pulse 1.3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:.35} 50%{opacity:.65} }
+
+  /* Etwas größere Typo auf breiten Bildschirmen */
+  @media (min-width: 700px) {
+    h1 { font-size: 1.6rem; }
+    .dest { font-size: 1.05rem; }
+    .min { font-size: 1.5rem; }
+  }
+  /* Heller Modus, falls Gerät auf Light gestellt ist */
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg:#f6f8fa; --bg2:#fff; --card:#fff; --card-press:#eef1f4;
+      --line:#d0d7de; --text:#1f2328; --muted:#656d76;
+    }
+    .line { color:#000; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Abfahrten Gostenhof</h1>
+    <span class="clock" id="clock">--:--:--</span>
+  </header>
+  <p class="stopname" id="stopname">Haltestellen werden gesucht …</p>
+  <div class="status" id="status"></div>
+  <div id="content">
+    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+  </div>
+  <footer>
+    Daten: offene VAG-Echtzeit-API · Aktualisierung alle 30&nbsp;s<br>
+    <button onclick="refresh()">Jetzt aktualisieren</button>
+  </footer>
+
+<script>
+const BASE = "https://start.vag.de/dm/api/v1";
+const NETVU = "VGN";          // Netz: "VGN" (ganzer Verbund) oder "VAG"
+const SEARCH = "Gostenhof";   // hier ggf. anderen Haltestellennamen eintragen
+let stops = [];
+
+const clockEl = document.getElementById("clock");
+const statusEl = document.getElementById("status");
+const stopnameEl = document.getElementById("stopname");
+const contentEl = document.getElementById("content");
+
+function tickClock() {
+  clockEl.textContent = new Date().toLocaleTimeString("de-DE");
+}
+setInterval(tickClock, 1000); tickClock();
+
+// Verkehrsmittel-Klasse für Farbgebung (Produkt: Bus, Tram, UBahn, SBahn, RBahn)
+function lineClass(p) {
+  const t = (p.Produkt || "").toLowerCase();
+  if (t.includes("ubahn")) return "ubahn";
+  if (t.includes("tram")) return "tram";
+  if (t.includes("sbahn")) return "sbahn";
+  return "";
+}
+
+async function loadStops() {
+  const res = await fetch(`${BASE}/haltestellen/${NETVU}?name=${encodeURIComponent(SEARCH)}`);
+  if (!res.ok) throw new Error("Haltestellensuche fehlgeschlagen ("+res.status+")");
+  const data = await res.json();
+  const list = data.Haltestellen || [];
+  stops = list.filter(h => (h.Haltestellenname||"").toLowerCase().includes(SEARCH.toLowerCase()));
+  if (!stops.length) throw new Error("Keine Haltestelle mit „"+SEARCH+"\" gefunden");
+  stopnameEl.textContent = stops.map(s => s.Haltestellenname).join(" · ");
+}
+
+async function loadDepartures(stop) {
+  const id = stop.VGNKennung;
+  const res = await fetch(`${BASE}/abfahrten/${NETVU}/${id}`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return (data.Abfahrten || []).map(a => ({ ...a, _stop: stop.Haltestellenname }));
+}
+
+function minutesUntil(iso) {
+  return Math.round((new Date(iso) - new Date()) / 60000);
+}
+
+function render(allDepartures) {
+  if (!allDepartures.length) {
+    contentEl.innerHTML = '<p class="err">Aktuell keine Abfahrten gemeldet.</p>';
+    return;
+  }
+  allDepartures.sort((a,b) =>
+    new Date(a.AbfahrtszeitIst || a.AbfahrtszeitSoll) -
+    new Date(b.AbfahrtszeitIst || b.AbfahrtszeitSoll));
+
+  const multiStop = new Set(allDepartures.map(d => d._stop)).size > 1;
+
+  let html = "<ul>";
+  for (const d of allDepartures) {
+    const ist = d.AbfahrtszeitIst || d.AbfahrtszeitSoll;
+    const soll = d.AbfahrtszeitSoll;
+    const mins = minutesUntil(ist);
+    if (mins < 0) continue;
+    const delayMin = soll && d.AbfahrtszeitIst
+      ? Math.round((new Date(ist) - new Date(soll))/60000) : 0;
+    let delayHtml = "";
+    if (delayMin > 0)      delayHtml = `<span class="delay late">+${delayMin} min</span>`;
+    else if (delayMin < 0) delayHtml = `<span class="delay early">${delayMin} min</span>`;
+    else if (d.AbfahrtszeitIst) delayHtml = `<span class="delay ontime">pünktlich</span>`;
+    const abs = new Date(ist).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+    const stopTag = multiStop ? `<span class="stoptag">${d._stop}</span>` : "";
+    html += `<li>
+      <span class="line ${lineClass(d)}">${d.Linienname||"?"}</span>
+      <span>
+        <span class="dest">${d.Richtungstext || d.Richtung || ""}</span>
+        <span class="meta">${stopTag}${delayHtml}</span>
+      </span>
+      <span class="when">
+        <span class="min ${mins<=1?"now":""}">${mins<=0?"jetzt":mins+"′"}</span>
+        <span class="abs">${abs}</span>
+      </span>
+    </li>`;
+  }
+  html += "</ul>";
+  contentEl.innerHTML = html;
+}
+
+async function refresh() {
+  try {
+    statusEl.textContent = "Lade Abfahrten …";
+    if (!stops.length) await loadStops();
+    const results = await Promise.all(stops.map(loadDepartures));
+    render(results.flat());
+    statusEl.textContent = "Aktualisiert: " + new Date().toLocaleTimeString("de-DE");
+  } catch (e) {
+    contentEl.innerHTML = "";
+    statusEl.innerHTML = '<span class="err">Fehler: '+e.message+'</span>';
+  }
+}
+
+// Beim Zurückkehren in die App (Tab/Screen wieder aktiv) sofort aktualisieren
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});
+
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
